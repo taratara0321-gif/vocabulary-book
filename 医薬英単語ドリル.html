@@ -1,0 +1,270 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>医薬英単語ドリル</title>
+<meta name="claude:search" content="医学・薬学の英単語を日本語4択で学ぶ単語クイズ。臨床試験、安全性情報、薬物動態、略語を繰り返し出題し、間違えた語を記録して苦手復習できる。出典はPMDA掲載のガイドライン。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 辞書の見出し語カード：見出し語 → 4択 → 出典 の一列構成 */
+:root{--bg:#eef3f4;--card:#fbfdfd;--ink:#14262e;--sub:#526870;--line:#c9d8dc;--accent:#0b6a78;--on:#ffffff;--ok:#1d7446;--okbg:#e0f2e7;--ng:#a8322d;--ngbg:#fbe7e5;
+--en:"Source Serif 4",Georgia,serif;--ja:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e191d;--card:#152429;--ink:#e3eef0;--sub:#9db4bb;--line:#2b434b;--accent:#5cc3d1;--on:#06262c;--ok:#77d3a1;--okbg:#143525;--ng:#f19b94;--ngbg:#3b1d1c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e191d;--card:#152429;--ink:#e3eef0;--sub:#9db4bb;--line:#2b434b;--accent:#5cc3d1;--on:#06262c;--ok:#77d3a1;--okbg:#143525;--ng:#f19b94;--ngbg:#3b1d1c;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.7 var(--ja)}
+main{max-width:640px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h1{font-size:1.35rem;margin:0}
+h2{font-size:1.05rem;margin:0}
+p{margin:0}
+.sub{color:var(--sub);font-size:.85rem}
+button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{cursor:default;opacity:.55}
+.primary{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--sub)}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.word{font-family:var(--en);font-size:clamp(1.6rem,7vw,2.3rem);font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.choice{text-align:left;display:flex;gap:10px;width:100%;padding:12px 14px}
+.choice b{color:var(--sub);font-variant-numeric:tabular-nums}
+.choice.ok{background:var(--okbg);border-color:var(--ok);opacity:1}
+.choice.ng{background:var(--ngbg);border-color:var(--ng);opacity:1}
+.verdict{font-weight:700}
+.good{color:var(--ok)}.bad{color:var(--ng)}
+a{color:var(--accent);overflow-wrap:anywhere}
+ul{margin:0;padding:0;list-style:none}
+li{padding:10px 0;border-top:1px solid var(--line)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.stats{display:flex;gap:24px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.stats b{display:block;font-size:1.5rem;line-height:1.3}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<main>
+  <header>
+    <h1>医薬英単語ドリル</h1>
+    <p class="sub">英単語に合う日本語を4つから選びます。</p>
+  </header>
+  <p class="sub" id="save" role="status">学習記録を読み込んでいます…</p>
+  <nav role="tablist">
+    <button role="tab" id="t-study">学習</button>
+    <button role="tab" id="t-weak">苦手復習</button>
+    <button role="tab" id="t-list">単語一覧</button>
+    <button role="tab" id="t-src">出典</button>
+  </nav>
+  <div id="view"></div>
+</main>
+<script>
+"use strict";
+const SRC={
+ e9:{name:"厚生省「臨床試験のための統計的原則」(ICH E9) 医薬審第1047号",date:"1998年11月30日",url:"https://www.pmda.go.jp/files/000156112.pdf"},
+ e2a:{name:"厚生省「治験中に得られる安全性情報の取り扱いについて」(ICH E2A)",date:"1995年(平成7年)3月",url:"https://www.pmda.go.jp/files/000156127.pdf"},
+ pk:{name:"厚生労働省「医薬品の臨床薬物動態試験について」医薬審発第796号",date:"2001年6月1日",url:"https://www.pmda.go.jp/files/000206738.pdf"},
+ m12:{name:"厚生労働省「薬物相互作用試験に関するガイドライン」(ICH M12) 医薬薬審発1127第2号",date:"2024年11月27日",url:"https://www.pmda.go.jp/files/000272132.pdf"}
+};
+const CATS={trial:"臨床試験・統計",safety:"安全性",pk:"薬物動態・相互作用",abbr:"略語"};
+/* [カテゴリ, 出典, 掲載箇所, [英語, 日本語]...] */
+const GROUPS=[
+["trial","e9","用語集",[
+["Bayesian Approaches","ベイズ流の方法"],["Bias","偏り"],["Blind Review","盲検下レヴュー"],["Content Validity","内容的妥当性"],["Double-Dummy","ダブルダミー"],["Dropout","脱落"],["Equivalence Trial","同等性試験"],["Frequentist Methods","頻度論的方法"],["Full Analysis Set","最大の解析対象集団"],["Generalisability","一般化可能性"],["Global Assessment Variable","総合評価変数"],["Independent Data Monitoring Committee","独立データモニタリング委員会"],["Interaction","交互作用"],["Inter-Rater Reliability","評価者間信頼性"],["Intra-Rater Reliability","評価者内信頼性"],["Interim Analysis","中間解析"],["Meta-Analysis","メタアナリシス"],["Multicentre Trial","多施設共同治験"],["Non-Inferiority Trial","非劣性試験"],["Per Protocol Set","治験実施計画書に適合した対象集団"],["Safety & Tolerability","安全性及び忍容性"],["Statistical Analysis Plan","統計解析計画書"],["Superiority Trial","優越性試験"],["Surrogate Variable","代替変数"],["Treatment Effect","試験治療の効果"],["Treatment Emergent","試験治療下での発現"],["Trial Statistician","試験統計家"]]],
+["safety","e2a","2. 用語と定義、脚注",[
+["Adverse Event","有害事象"],["Adverse Drug Reaction","副作用"],["Unexpected Adverse Drug Reaction","予測できない副作用"],["Investigator's Brochure","治験薬概要"],["mild","軽度"],["moderate","中等度"],["severe","高度(重症)"]]],
+["pk","pk","5.1、6.2、10. 用語一覧",[
+["bioavailability","生物学的利用性"],["Pharmacokinetics","薬物動態学"],["Pharmacodynamics","薬力学"],["Therapeutic Drug Monitoring","治療薬物モニタリング"],["Linearity","線形性"],["standard pharmacokinetic study","標準的な薬物動態試験法"],["population pharmacokinetic approach","母集団薬物動態試験法"]]],
+["pk","m12","1.4、7.4.1",[
+["victim","被相互作用薬"],["perpetrator","相互作用薬"],["apical","頂端膜"],["basolateral","基底膜"]]],
+["abbr","m12","7.1 用語集",[
+["ADC","抗体薬物複合体"],["ADME","吸収、分布、代謝、排泄"],["AUC","濃度-時間曲線下面積"],["BCRP","乳癌耐性タンパク"],["CAR","構成的アンドロスタン受容体"],["Cmax","投与後の最高濃度"],["CYP","チトクロームP450"],["DDI","薬物相互作用"],["Emax","最大誘導作用"],["HLM","ヒト肝ミクロソーム"],["IC50","50%阻害濃度"],["Km","ミカエリス定数"],["MATE","多剤排出輸送体"],["MRP","多剤耐性関連タンパク"],["OAT","有機アニオントランスポーター"],["OATP","有機アニオン輸送ポリペプチド"],["OCT","有機カチオントランスポーター"],["P-gp","P-糖タンパク質"],["PXR","プレグナンX受容体"],["TDI","時間依存的阻害"],["t1/2","消失半減期"],["UGT","ウリジン二リン酸(UDP)グルクロン酸転移酵素"]]]
+];
+const NOTES={
+ "victim":"原文では「歴史的に用いられていた」用語として紹介されています。",
+ "perpetrator":"原文では「歴史的に用いられていた」用語として紹介されています。",
+ "bioavailability":"2001年通知の訳語です。2024年の M12 では「バイオアベイラビリティ」と表記されています。"
+};
+const WORDS=GROUPS.flatMap(([cat,src,loc,list])=>list.map(([en,ja])=>({id:en.toLowerCase().replace(/[^a-z0-9]+/g,"-"),en,ja,cat,src,loc})));
+
+/* ---------- 記録 ---------- */
+const LS="iyaku-tango-v1";
+let stats={}, docRef=null, saving=false, dirty=false;
+const $=id=>document.getElementById(id);
+const stat=id=>stats[id]||(stats[id]={ok:0,ng:0,streak:0,weak:false});
+function readLocal(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
+function writeLocal(){try{localStorage.setItem(LS,JSON.stringify(stats));return true}catch(e){return false}}
+function note(t){$("save").textContent=t}
+const LOCAL_MSG="学習記録はこのブラウザ内に保存しています。ブラウザのデータを消すと記録も消えます。";
+async function flush(){
+  const local=writeLocal();
+  if(!docRef){if(!local)note("このブラウザでは記録を保存できません。ページを閉じると消えます。");return}
+  dirty=true; if(saving)return; saving=true;
+  while(dirty){dirty=false;
+    try{await docRef.set({stats});note("学習記録はあなた専用の領域に保存しています。")}
+    catch(e){note(local?LOCAL_MSG:"記録を保存できませんでした。通信状態を確認して、もう一度回答してください。")}
+  }
+  saving=false;
+}
+let ready=false;
+async function loadStore(){
+  stats=readLocal();
+  try{
+    const c=window.claude;
+    const [db,user]=c?await Promise.all([c.use("db"),c.use("user")]):[null,null];
+    const uid=user?await user.id():null;
+    if(db&&uid){
+      const ref=db.doc("data/users/"+uid+"/progress");
+      const snap=await Promise.race([ref.get(),new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),10000))]);
+      if(snap.exists){
+        const remote=snap.data().stats||{};
+        for(const [k,v] of Object.entries(remote)){
+          const l=stats[k];
+          if(!l||(v.ok+v.ng)>=(l.ok+l.ng))stats[k]={...v};
+        }
+      }
+      docRef=ref;
+    }
+  }catch(e){docRef=null}
+  ready=true;
+  note(docRef?"学習記録はあなた専用の領域に保存しています。":LOCAL_MSG);
+  render();
+}
+
+/* ---------- 画面 ---------- */
+let tab="study", quiz=null, cat="all", count="10";
+const view=$("view");
+function el(tag,props={},...kids){const n=document.createElement(tag);Object.assign(n,props);n.append(...kids.filter(k=>k!=null));return n}
+function link(href,text){return el("a",{href,textContent:text,target:"_blank",rel:"noopener"})}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const weakList=()=>WORDS.filter(w=>stats[w.id]&&stats[w.id].weak);
+const pool=()=>WORDS.filter(w=>cat==="all"||w.cat===cat);
+
+function start(list,mode,n){
+  const q=shuffle(list).slice(0,n||list.length);
+  quiz={mode,q,i:0,right:0,missed:[],picked:null};
+  makeChoices();render();
+}
+function makeChoices(){
+  const w=quiz.q[quiz.i];
+  const others=shuffle(WORDS.filter(x=>x.cat===w.cat&&x.ja!==w.ja)).slice(0,3);
+  quiz.choices=shuffle([w,...others]);quiz.picked=null;
+}
+function answer(c){
+  if(!quiz||quiz.picked||quiz.i>=quiz.q.length)return;
+  const w=quiz.q[quiz.i],s=stat(w.id),right=c.id===w.id;
+  quiz.picked=c;
+  if(right){s.ok++;s.streak++;quiz.right++;if(s.streak>=2)s.weak=false}
+  else{s.ng++;s.streak=0;s.weak=true;quiz.missed.push(w)}
+  flush();render();
+  const nx=$("next");if(nx)nx.focus();
+}
+function next(){quiz.i++;if(quiz.i<quiz.q.length)makeChoices();render()}
+
+function sourceLine(w){
+  const s=SRC[w.src];
+  return el("p",{className:"sub"},"出典: ",link(s.url,s.name),"("+s.date+") "+w.loc);
+}
+function paperLink(w){return link("https://pubmed.ncbi.nlm.nih.gov/?term="+encodeURIComponent(w.en).replace(/%20/g,"+"),"PubMed で「"+w.en+"」を含む論文を探す")}
+
+function renderQuiz(){
+  const box=el("section",{className:"panel"});
+  if(quiz.i>=quiz.q.length){
+    box.append(el("h2",{textContent:"結果 "+quiz.right+" / "+quiz.q.length+" 問正解"}));
+    if(quiz.missed.length){
+      box.append(el("p",{textContent:"間違えた単語は苦手復習に記録しました。"}),
+        el("ul",{},...quiz.missed.map(w=>el("li",{},el("b",{textContent:w.en}),"　"+w.ja))));
+    }else box.append(el("p",{textContent:"全問正解です。"}));
+    const m=quiz.missed.slice(),all=quiz.q.slice(),mode=quiz.mode;
+    box.append(el("div",{className:"row"},
+      m.length?el("button",{className:"primary",textContent:"間違えた"+m.length+"語をもう一度",onclick:()=>start(m,mode)}):null,
+      el("button",{textContent:"同じ問題をもう一度",onclick:()=>start(all,mode)}),
+      el("button",{textContent:"最初の画面へ",onclick:()=>{quiz=null;render()}})));
+    return box;
+  }
+  const w=quiz.q[quiz.i],p=quiz.picked;
+  const bar=el("div",{className:"bar"},el("i"));bar.firstChild.style.width=(quiz.i/quiz.q.length*100)+"%";
+  box.append(el("div",{className:"row"},el("span",{className:"sub",textContent:(quiz.i+1)+" / "+quiz.q.length+"　"+CATS[w.cat]}),
+    el("button",{textContent:"中断する",onclick:()=>{quiz=null;render()}})),bar,
+    el("div",{className:"word",lang:"en",textContent:w.en}));
+  quiz.choices.forEach((c,i)=>{
+    const b=el("button",{className:"choice",disabled:!!p,onclick:()=>answer(c)},el("b",{textContent:i+1}),el("span",{textContent:c.ja}));
+    if(p){if(c.id===w.id){b.classList.add("ok");b.append(el("span",{textContent:"　○ 正解"}))}else if(c===p){b.classList.add("ng");b.append(el("span",{textContent:"　× あなたの回答"}))}}
+    box.append(b);
+  });
+  if(p){
+    const right=p.id===w.id;
+    box.append(el("p",{className:"verdict "+(right?"good":"bad"),role:"status",textContent:right?"正解です。":"不正解です。正しくは「"+w.ja+"」。"}));
+    if(!right)box.append(el("p",{className:"sub",textContent:"選んだ「"+p.ja+"」は "+p.en+" です。"}));
+    if(NOTES[w.en])box.append(el("p",{className:"sub",textContent:NOTES[w.en]}));
+    box.append(sourceLine(w),el("p",{className:"sub"},paperLink(w)),
+      el("button",{id:"next",className:"primary",textContent:quiz.i+1<quiz.q.length?"次の問題":"結果を見る",onclick:next}));
+  }
+  return box;
+}
+
+function summary(){
+  const v=Object.values(stats),ok=v.reduce((a,s)=>a+s.ok,0),ng=v.reduce((a,s)=>a+s.ng,0);
+  const item=(n,l)=>el("div",{},el("b",{textContent:n}),el("span",{className:"sub",textContent:l}));
+  return el("div",{className:"stats"},item(v.filter(s=>s.ok+s.ng).length+" / "+WORDS.length,"学習した語"),
+    item(ok+ng?Math.round(ok/(ok+ng)*100)+"%":"-","正答率(正解数÷回答数)"),item(weakList().length,"苦手な語"));
+}
+
+function renderStudy(){
+  const sc=el("select",{id:"cat",onchange:e=>{cat=e.target.value;render()}},
+    el("option",{value:"all",textContent:"すべて("+WORDS.length+"語)"}),
+    ...Object.entries(CATS).map(([k,v])=>el("option",{value:k,textContent:v+"("+WORDS.filter(w=>w.cat===k).length+"語)"})));
+  sc.value=cat;
+  const sn=el("select",{id:"count",onchange:e=>{count=e.target.value}},
+    ...[["10","10問"],["20","20問"],["0","全問"]].map(([v,t])=>el("option",{value:v,textContent:t})));
+  sn.value=count;
+  return el("section",{className:"panel"},summary(),
+    el("div",{className:"row"},el("label",{htmlFor:"cat",textContent:"分野"}),sc,el("label",{htmlFor:"count",textContent:"問題数"}),sn),
+    el("button",{className:"primary",textContent:ready?"学習を始める":"記録を読み込み中…",disabled:!ready,onclick:()=>start(pool(),"study",+count)}),
+    el("p",{className:"sub",textContent:"キーボードでは 1〜4 で回答し、Enter で次へ進めます。"}));
+}
+
+function renderWeak(){
+  const list=weakList().sort((a,b)=>stats[b.id].ng-stats[a.id].ng);
+  const box=el("section",{className:"panel"},el("h2",{textContent:"苦手な語 "+list.length+"語"}),
+    el("p",{className:"sub",textContent:"一度間違えた語が入ります。2回続けて正解すると外れます。間違えた回数の記録は残ります。"}));
+  if(!list.length){box.append(el("p",{textContent:"苦手な語はありません。「学習」で間違えた語がここに表示されます。"}));return box}
+  box.append(el("button",{className:"primary",textContent:"苦手な語を復習する",onclick:()=>start(list,"weak")}),
+    el("ul",{},...list.map(w=>el("li",{},el("b",{textContent:w.en}),"　"+w.ja,el("div",{className:"sub",textContent:"間違い "+stats[w.id].ng+"回・正解 "+stats[w.id].ok+"回"})))));
+  return box;
+}
+
+let armed=false;
+function renderList(){
+  const often=WORDS.filter(w=>stats[w.id]&&stats[w.id].ng).sort((a,b)=>stats[b.id].ng-stats[a.id].ng);
+  const rest=WORDS.filter(w=>!often.includes(w));
+  return el("section",{className:"panel"},el("h2",{textContent:"全"+WORDS.length+"語"}),
+    el("p",{className:"sub",textContent:"間違いの多い順に並びます。"}),
+    el("ul",{},...[...often,...rest].map(w=>{const s=stats[w.id];
+      return el("li",{},el("b",{textContent:w.en}),"　"+w.ja,
+        el("div",{className:"sub",textContent:CATS[w.cat]+(s?"・間違い "+s.ng+"回・正解 "+s.ok+"回":"・未学習")}),
+        NOTES[w.en]?el("div",{className:"sub",textContent:NOTES[w.en]}):null,
+        el("div",{className:"sub"},link(SRC[w.src].url,"出典を開く"),"　",paperLink(w)))})),
+    el("button",{textContent:armed?"もう一度押すと記録をすべて消します":"学習記録を消す",disabled:!ready,
+      onclick:()=>{if(!armed){armed=true;render();return}armed=false;stats={};flush();render()}}));
+}
+
+function renderSrc(){
+  return el("section",{className:"panel"},el("h2",{textContent:"単語の出典"}),
+    el("p",{textContent:"すべての英日ペアは、PMDAサイトに掲載された次の通知・ガイドラインの原文から取りました。訳語は各文書の表記に合わせています。"}),
+    el("ul",{},...Object.entries(SRC).map(([k,s])=>el("li",{},link(s.url,s.name),el("div",{className:"sub",textContent:s.date+"・"+WORDS.filter(w=>w.src===k).length+"語"})))),
+    el("p",{className:"sub",textContent:"内容の確認日は2026年12月12日です。1995〜2001年の文書は古いため、現在の実務で同じ訳語が使われているか、改正の有無は確認できていません。"}),
+    el("h2",{textContent:"論文で使い方を調べる"}),
+    el("p",{className:"sub",textContent:"以下は論文や添付文書の検索サイトです。上の英日ペアの出典ではありません。各サイトの利用条件に従ってください。"}),
+    el("ul",{},...[["PubMed","https://pubmed.ncbi.nlm.nih.gov/"],["iyakuSearch(JAPIC)","https://iyakusearch.japic.or.jp/"],["メディカルオンライン 薬学(医療関係者向け)","https://mol.medicalonline.jp/category/list?id=12"],["J-STAGE","https://www.jstage.jst.go.jp/browse/-char/ja"]].map(([t,u])=>el("li",{},link(u,t)))));
+}
+
+function render(){
+  for(const t of ["study","weak","list","src"])$("t-"+t).setAttribute("aria-selected",String(t===tab));
+  view.replaceChildren(quiz&&(tab==="study"||tab==="weak")?renderQuiz():tab==="study"?renderStudy():tab==="weak"?renderWeak():tab==="list"?renderList():renderSrc());
+}
+for(const t of ["study","weak","list","src"])$("t-"+t).onclick=()=>{if((t==="study"||t==="weak")&&t!==tab)quiz=null;tab=t;armed=false;render()};
+document.addEventListener("keydown",e=>{
+  if(!quiz||(tab!=="study"&&tab!=="weak")||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(!quiz.picked&&/^[1-4]$/.test(e.key)&&quiz.i<quiz.q.length){const c=quiz.choices[+e.key-1];if(c)answer(c)}
+});
+render();
+loadStore();
+</script>
+
+</body></html>
